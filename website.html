@@ -1,0 +1,411 @@
+from flask import Flask, render_template_string
+ 
+app = Flask(__name__)
+ 
+HTML = """
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TechAI Summit 2025</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --dark: #050d1a;
+      --blue: #0ea5e9;
+      --blue-light: #38bdf8;
+      --cream: #f0f4f8;
+      --white: #ffffff;
+      --gray: #64748b;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body { font-family:'DM Sans',sans-serif; background:var(--cream); color:var(--dark); overflow-x:hidden; }
+ 
+    /* NAV */
+    nav {
+      position:fixed; top:0; left:0; right:0; z-index:100;
+      display:flex; align-items:center; justify-content:space-between;
+      padding:1.2rem 6%;
+      background:rgba(5,13,26,0.96);
+      backdrop-filter:blur(8px);
+      border-bottom:1px solid rgba(14,165,233,0.2);
+    }
+    .nav-logo {
+      font-family:'Playfair Display',serif;
+      font-size:1.4rem; font-weight:900;
+      color:var(--blue); letter-spacing:0.05em;
+    }
+    .nav-links { display:flex; gap:2rem; list-style:none; }
+    .nav-links a {
+      color:rgba(255,255,255,0.8); text-decoration:none;
+      font-size:0.85rem; font-weight:500;
+      letter-spacing:0.06em; text-transform:uppercase;
+      transition:color 0.2s;
+    }
+    .nav-links a:hover { color:var(--blue); }
+    .nav-cta {
+      background:var(--blue); color:var(--dark) !important;
+      padding:0.45rem 1.2rem; border-radius:3px; font-weight:600 !important;
+    }
+    .nav-cta:hover { background:var(--blue-light) !important; }
+ 
+    /* HERO */
+    #hero {
+      min-height:100vh; background:var(--dark);
+      display:flex; align-items:center; justify-content:center;
+      text-align:center; position:relative; overflow:hidden;
+      padding:8rem 6% 5rem;
+    }
+    .hero-grid {
+      position:absolute; inset:0;
+      background-image:
+        repeating-linear-gradient(0deg,transparent,transparent 60px,rgba(14,165,233,0.05) 60px,rgba(14,165,233,0.05) 61px),
+        repeating-linear-gradient(90deg,transparent,transparent 60px,rgba(14,165,233,0.05) 60px,rgba(14,165,233,0.05) 61px);
+    }
+    .hero-glow {
+      position:absolute; width:700px; height:700px; border-radius:50%;
+      background:radial-gradient(circle,rgba(14,165,233,0.13) 0%,transparent 70%);
+      top:50%; left:50%; transform:translate(-50%,-50%);
+    }
+    .hero-content { position:relative; z-index:1; max-width:780px; }
+    .hero-badge {
+      display:inline-block; border:1px solid var(--blue);
+      color:var(--blue); font-size:0.75rem; letter-spacing:0.2em;
+      text-transform:uppercase; padding:0.4rem 1rem;
+      border-radius:3px; margin-bottom:2rem;
+    }
+    .hero-title {
+      font-family:'Playfair Display',serif;
+      font-size:clamp(2.5rem,6vw,5rem); font-weight:900;
+      color:var(--white); line-height:1.1; margin-bottom:1.5rem;
+    }
+    .hero-title span { color:var(--blue); }
+    .hero-sub {
+      color:rgba(255,255,255,0.55); font-size:1.1rem; font-weight:300;
+      max-width:520px; margin:0 auto 2.5rem; line-height:1.75;
+    }
+    .hero-actions { display:flex; gap:1rem; justify-content:center; flex-wrap:wrap; }
+    .btn {
+      padding:0.875rem 2.25rem; border-radius:3px; font-family:'DM Sans',sans-serif;
+      font-size:0.95rem; font-weight:600; cursor:pointer;
+      text-decoration:none; letter-spacing:0.03em;
+      display:inline-block; transition:all 0.2s;
+    }
+    .btn-primary { background:var(--blue); color:var(--dark); border:none; }
+    .btn-primary:hover { background:var(--blue-light); transform:translateY(-2px); }
+    .btn-outline { background:transparent; color:var(--white); border:1px solid rgba(255,255,255,0.3); }
+    .btn-outline:hover { border-color:var(--blue); color:var(--blue); }
+ 
+    /* SECTIONS */
+    section { padding:6rem 6%; }
+    .section-label {
+      font-size:0.75rem; letter-spacing:0.2em; text-transform:uppercase;
+      color:var(--blue); font-weight:600; margin-bottom:0.75rem;
+    }
+    .section-title {
+      font-family:'Playfair Display',serif;
+      font-size:clamp(1.8rem,4vw,2.8rem); font-weight:700;
+      color:var(--dark); margin-bottom:1.25rem; line-height:1.15;
+    }
+    .section-desc { color:var(--gray); font-size:1rem; line-height:1.8; max-width:560px; font-weight:300; }
+ 
+    /* ABOUT */
+    #about {
+      background:var(--white);
+      display:grid; grid-template-columns:1fr 1fr; gap:5rem; align-items:center;
+    }
+    .about-box {
+      background:var(--dark); border-radius:6px;
+      padding:3rem; color:var(--white); position:relative; overflow:hidden;
+    }
+    .about-box::before {
+      content:''; position:absolute; top:-40px; right:-40px;
+      width:160px; height:160px; border-radius:50%;
+      background:rgba(14,165,233,0.15);
+    }
+    .stat-num {
+      font-family:'Playfair Display',serif; font-size:3rem;
+      font-weight:900; color:var(--blue); line-height:1;
+    }
+    .stat-label { font-size:0.875rem; color:rgba(255,255,255,0.55); margin-top:0.25rem; margin-bottom:1.75rem; }
+ 
+    /* CONFERENCES */
+    #conferences { background:var(--cream); }
+    .conf-header {
+      display:flex; align-items:flex-end; justify-content:space-between;
+      margin-bottom:3rem; gap:2rem; flex-wrap:wrap;
+    }
+    .conf-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1.5rem; }
+    .conf-card {
+      background:var(--white); border-radius:6px; overflow:hidden;
+      border:1px solid rgba(0,0,0,0.07);
+      transition:transform 0.25s, box-shadow 0.25s;
+    }
+    .conf-card:hover { transform:translateY(-4px); box-shadow:0 20px 40px rgba(5,13,26,0.1); }
+    .conf-card-top {
+      background:var(--dark); padding:2rem;
+      display:flex; align-items:center; justify-content:center;
+    }
+    .conf-icon { font-size:2.5rem; }
+    .conf-card-body { padding:1.75rem; }
+    .conf-city {
+      font-family:'Playfair Display',serif; font-size:1.3rem;
+      font-weight:700; margin-bottom:0.5rem;
+    }
+    .conf-date { color:var(--blue); font-size:0.85rem; font-weight:600; margin-bottom:1rem; }
+    .conf-desc { color:var(--gray); font-size:0.9rem; line-height:1.7; margin-bottom:1.5rem; }
+    .conf-link {
+      color:var(--dark); font-weight:600; font-size:0.875rem;
+      text-decoration:none; letter-spacing:0.05em;
+      display:inline-flex; align-items:center; gap:0.4rem;
+      border-bottom:2px solid var(--blue); padding-bottom:1px;
+      transition:color 0.2s;
+    }
+    .conf-link:hover { color:var(--blue); }
+ 
+    /* SPEAKERS */
+    #speakers { background:var(--white); }
+    .speakers-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:2rem; margin-top:3rem; }
+    .speaker-card { text-align:center; }
+    .speaker-avatar {
+      width:110px; height:110px; border-radius:50%;
+      background:var(--dark); margin:0 auto 1.25rem;
+      display:flex; align-items:center; justify-content:center;
+      font-size:2.5rem; border:3px solid var(--blue);
+    }
+    .speaker-name { font-family:'Playfair Display',serif; font-size:1.15rem; font-weight:700; margin-bottom:0.3rem; }
+    .speaker-title { color:var(--gray); font-size:0.875rem; }
+ 
+    /* REGISTER */
+    #register { background:var(--cream); }
+    .reg-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1.5rem; margin-top:3rem; }
+    .reg-card {
+      background:var(--white); border-radius:6px; padding:2rem;
+      border:1px solid rgba(0,0,0,0.07);
+      display:flex; flex-direction:column; gap:1rem;
+    }
+    .reg-city { font-family:'Playfair Display',serif; font-size:1.2rem; font-weight:700; }
+    .reg-date { color:var(--blue); font-size:0.85rem; font-weight:600; }
+    .reg-card .btn-primary { text-align:center; margin-top:auto; }
+ 
+    /* NEWSLETTER */
+    #newsletter {
+      background:var(--dark); text-align:center;
+      padding:5rem 6%;
+    }
+    #newsletter .section-title { color:var(--white); }
+    #newsletter .section-desc { color:rgba(255,255,255,0.5); margin:0 auto 2rem; }
+    .newsletter-form {
+      display:flex; gap:0.75rem; justify-content:center; flex-wrap:wrap;
+    }
+    .newsletter-form input {
+      padding:0.875rem 1.5rem; border-radius:3px;
+      border:1px solid rgba(255,255,255,0.15);
+      background:rgba(255,255,255,0.07); color:var(--white);
+      font-family:'DM Sans',sans-serif; font-size:0.95rem;
+      width:320px; outline:none;
+      transition:border-color 0.2s;
+    }
+    .newsletter-form input:focus { border-color:var(--blue); }
+    .newsletter-form input::placeholder { color:rgba(255,255,255,0.35); }
+ 
+    /* FOOTER */
+    footer {
+      background:#020810; padding:2.5rem 6%;
+      display:flex; align-items:center; justify-content:space-between;
+      flex-wrap:wrap; gap:1.5rem;
+    }
+    .footer-logo { font-family:'Playfair Display',serif; font-size:1.3rem; font-weight:900; color:var(--blue); }
+    .footer-links { display:flex; gap:1.5rem; list-style:none; flex-wrap:wrap; }
+    .footer-links a { color:rgba(255,255,255,0.5); text-decoration:none; font-size:0.85rem; transition:color 0.2s; }
+    .footer-links a:hover { color:var(--blue); }
+    .footer-copy { color:rgba(255,255,255,0.3); font-size:0.8rem; width:100%; text-align:center; margin-top:0.5rem; }
+ 
+    /* RESPONSIVE */
+    @media (max-width: 768px) {
+      #about, .conf-grid, .speakers-grid, .reg-grid { grid-template-columns:1fr; }
+      .conf-header { flex-direction:column; align-items:flex-start; }
+      .nav-links { display:none; }
+    }
+  </style>
+</head>
+<body>
+ 
+  <!-- NAV -->
+  <nav>
+    <div class="nav-logo">TechAI</div>
+    <ul class="nav-links">
+      <li><a href="#about">About</a></li>
+      <li><a href="#conferences">Conferences</a></li>
+      <li><a href="#speakers">Speakers</a></li>
+      <li><a href="#register">Sponsors</a></li>
+      <li><a href="#register" class="nav-cta">Register</a></li>
+    </ul>
+  </nav>
+ 
+  <!-- HERO -->
+  <section id="hero">
+    <div class="hero-grid"></div>
+    <div class="hero-glow"></div>
+    <div class="hero-content">
+      <div class="hero-badge">Join Us for the 2025 Conferences</div>
+      <h1 class="hero-title">The Future of <span>AI & Technology</span> Starts Here</h1>
+      <p class="hero-sub">Connect with industry leaders, innovators, and pioneers shaping the next era of artificial intelligence and emerging technology.</p>
+      <div class="hero-actions">
+        <a href="#register" class="btn btn-primary">Register Now</a>
+        <a href="#conferences" class="btn btn-outline">View Conferences</a>
+      </div>
+    </div>
+  </section>
+ 
+  <!-- ABOUT -->
+  <section id="about">
+    <div class="about-visual">
+      <div class="about-box">
+        <div>
+          <div class="stat-num">12+</div>
+          <div class="stat-label">Years of Innovation</div>
+        </div>
+        <div>
+          <div class="stat-num">5,000+</div>
+          <div class="stat-label">Attendees Annually</div>
+        </div>
+        <div>
+          <div class="stat-num">80+</div>
+          <div class="stat-label">World-Class Speakers</div>
+        </div>
+      </div>
+    </div>
+    <div class="about-text">
+      <div class="section-label">About TechAI Summit</div>
+      <h2 class="section-title">Where Visionaries Meet to Shape Tomorrow</h2>
+      <p class="section-desc">TechAI Summit brings together the brightest minds in artificial intelligence, machine learning, and emerging technology. Our conferences provide an unparalleled platform for learning, networking, and driving real-world impact across industries.</p>
+      <a href="#conferences" class="btn btn-primary">Explore Conferences</a>
+    </div>
+  </section>
+ 
+  <!-- CONFERENCES -->
+  <section id="conferences">
+    <div class="conf-header">
+      <div>
+        <div class="section-label">Upcoming Events</div>
+        <h2 class="section-title">2025 Conference Locations</h2>
+      </div>
+      <a href="#register" class="btn btn-primary">Register Now</a>
+    </div>
+    <div class="conf-grid">
+      {% for conf in conferences %}
+      <div class="conf-card">
+        <div class="conf-card-top">
+          <div class="conf-icon">{{ conf.icon }}</div>
+        </div>
+        <div class="conf-card-body">
+          <div class="conf-city">{{ conf.city }}</div>
+          <div class="conf-date">{{ conf.date }}</div>
+          <p class="conf-desc">{{ conf.desc }}</p>
+          <a href="#register" class="conf-link">Read More →</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+ 
+  <!-- SPEAKERS -->
+  <section id="speakers">
+    <div class="section-label">Meet the Experts</div>
+    <h2 class="section-title">Featured Speakers</h2>
+    <p class="section-desc">Learn from pioneers who are defining the cutting edge of AI, robotics, and next-generation computing.</p>
+    <div class="speakers-grid">
+      {% for speaker in speakers %}
+      <div class="speaker-card">
+        <div class="speaker-avatar">{{ speaker.emoji }}</div>
+        <div class="speaker-name">{{ speaker.name }}</div>
+        <div class="speaker-title">{{ speaker.title }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+ 
+  <!-- REGISTER -->
+  <section id="register">
+    <div class="section-label">Start Your Planning</div>
+    <h2 class="section-title">Secure Your Spot</h2>
+    <p class="section-desc">Seats fill fast. Register early to lock in your place at the most anticipated tech events of 2025.</p>
+    <div class="reg-grid">
+      {% for conf in conferences %}
+      <div class="reg-card">
+        <div class="reg-city">{{ conf.city }}</div>
+        <div class="reg-date">{{ conf.date }}</div>
+        <a href="#" class="btn btn-primary">Register</a>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+ 
+  <!-- NEWSLETTER -->
+  <section id="newsletter">
+    <div class="section-label">Stay Updated</div>
+    <h2 class="section-title">Subscribe to Our Newsletter</h2>
+    <p class="section-desc">Get the latest updates, speaker announcements, and early-bird offers delivered to your inbox.</p>
+    <div class="newsletter-form">
+      <input type="email" placeholder="Enter your email address" />
+      <button class="btn btn-primary">Subscribe</button>
+    </div>
+  </section>
+ 
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-logo">TechAI</div>
+    <ul class="footer-links">
+      <li><a href="#about">About</a></li>
+      <li><a href="#conferences">Conferences</a></li>
+      <li><a href="#speakers">Speakers</a></li>
+      <li><a href="#register">Register</a></li>
+      <li><a href="#">Contact Us</a></li>
+      <li><a href="#">Terms & Conditions</a></li>
+    </ul>
+    <div class="footer-copy">COPYRIGHT TechAI Summit © 2025. ALL RIGHTS RESERVED.</div>
+  </footer>
+ 
+</body>
+</html>
+"""
+ 
+# ── Data ──────────────────────────────────────────────────────────────────────
+conferences = [
+    {
+        "icon": "🌉",
+        "city": "San Francisco, CA",
+        "date": "March 10–14, 2025",
+        "desc": "Explore breakthroughs in generative AI, LLMs, and autonomous systems at the heart of Silicon Valley.",
+    },
+    {
+        "icon": "🗽",
+        "city": "New York, NY",
+        "date": "June 5–9, 2025",
+        "desc": "Dive into AI's impact on finance, healthcare, and media with leading practitioners from the East Coast hub.",
+    },
+    {
+        "icon": "🌃",
+        "city": "Austin, TX",
+        "date": "September 18–22, 2025",
+        "desc": "Join the fastest-growing tech community for hands-on workshops, demos, and deep-dive AI sessions.",
+    },
+]
+ 
+speakers = [
+    {"emoji": "👨‍💻", "name": "Dr. Alan Carter",   "title": "Chief AI Officer, NovaMind"},
+    {"emoji": "👩‍🔬", "name": "Dr. Priya Nair",    "title": "Research Lead, DeepFuture Labs"},
+    {"emoji": "🧑‍🏫", "name": "Marcus Lee",        "title": "Professor of ML, MIT"},
+]
+ 
+# ── Routes ────────────────────────────────────────────────────────────────────
+@app.route("/")
+def index():
+    return render_template_string(HTML, conferences=conferences, speakers=speakers)
+ 
+# ── Run ───────────────────────────────────────────────────────────────────────
+if __name__ == "__main__":
+    app.run(debug=True)
